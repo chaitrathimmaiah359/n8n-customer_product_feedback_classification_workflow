@@ -1,0 +1,17 @@
+name: Test Runner
+
+on:
+  push:
+
+jobs:
+  test:
+    runs-on: self-hosted
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test
+        run: |
+          echo "Hello from GitHub Runner"
+          pwd
+          kubectl get nodes
