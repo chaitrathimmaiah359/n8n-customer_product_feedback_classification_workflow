@@ -1,0 +1,147 @@
+{
+  "name": "customer_feedback_workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "394fbb72-1422-45a3-a5b9-5ee323d8c35a",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "430ef64f-8f4b-426a-93e4-ef09c323a910",
+              "name": "feedback",
+              "value": "After the latest update, the application crashes whenever I upload a PDF. This is affecting my work.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "66932c7f-da11-44d6-99c7-720bcd2ad2f8",
+      "name": "Customer_feedback_about_product"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an experienced Customer Support Analyst.\n\nAnalyze the customer feedback below.\n\nCustomer Feedback:\n{{ $json.feedback }}\n\nReturn the analysis in this format:\n\nSentiment:\nCategory:\nPriority:\nRecommended Team:\nRoot Cause:\nSuggested Response:\n\nRules:\n- Sentiment must be Positive, Neutral, or Negative.\n- Priority must be High, Medium, or Low.\n- Category must be one of:\n  - Bug\n  - Feature Request\n  - Billing\n  - Performance\n  - Login Issue\n  - UI/UX\n  - Other\n- Suggested Response should be professional and under 100 words.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        416,
+        0
+      ],
+      "id": "9d3d624c-9584-4952-9eb7-bc8ac102fe58",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "phi3:mini",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmOllama",
+      "typeVersion": 1,
+      "position": [
+        352,
+        208
+      ],
+      "id": "fdd0ac45-cc8a-4339-99ba-89a17fbe4cdc",
+      "name": "Ollama Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "QJkKpSfqh9xiFPO8",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        768,
+        0
+      ],
+      "id": "0d352ea0-9c7a-4a0d-8f38-2349bedf7ea0",
+      "name": "Convert to File"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Customer_feedback_about_product",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer_feedback_about_product": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f264f8c2-6ef7-40d5-b956-c119c303f125",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "82bdec12ad9631537ef77ce69d7e194807138a5e0427f4891b5ff74cee75dbe7"
+  },
+  "nodeGroups": [],
+  "id": "S3JFmoHTydd7vR34",
+  "tags": []
+}
