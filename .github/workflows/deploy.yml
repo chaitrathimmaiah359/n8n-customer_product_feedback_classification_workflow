@@ -7,20 +7,30 @@ on:
 
 jobs:
   deploy:
+    name: Deploy to Minikube
     runs-on: self-hosted
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Verify Cluster
+      - name: Verify Kubernetes Cluster
         run: |
+          echo "Current Context:"
+          kubectl config current-context
+
+          echo ""
+          echo "Nodes:"
           kubectl get nodes
+
+          echo ""
+          echo "Namespaces:"
+          kubectl get namespaces
 
       - name: Deploy Namespace
         run: kubectl apply -f k8s/namespace.yaml
 
-      - name: Deploy Storage
+      - name: Deploy Persistent Volume Claim
         run: kubectl apply -f k8s/pvc.yaml
 
       - name: Deploy n8n
@@ -29,5 +39,52 @@ jobs:
       - name: Deploy Service
         run: kubectl apply -f k8s/service.yaml
 
+      - name: Show Deployment
+        run: |
+          kubectl get deployment n8n -n n8n
+          kubectl get pods -n n8n -o wide
+
       - name: Wait for Deployment
-        run: kubectl rollout status deployment/n8n -n n8n
+        run: |
+          kubectl rollout status deployment/n8n \
+            -n n8n \
+            --timeout=10m
+
+      - name: Verify Deployment
+        run: |
+          echo "Deployment Status"
+          kubectl get deployment n8n -n n8n
+
+          echo ""
+          echo "Pods"
+          kubectl get pods -n n8n -o wide
+
+          echo ""
+          echo "Service"
+          kubectl get svc -n n8n
+
+      - name: Show Debug Information (Only if Failed)
+        if: failure()
+        run: |
+          echo "========== DEPLOYMENT =========="
+          kubectl describe deployment n8n -n n8n
+
+          echo ""
+          echo "========== PODS =========="
+          kubectl get pods -n n8n
+
+          echo ""
+          echo "========== POD DETAILS =========="
+          kubectl describe pods -n n8n
+
+          echo ""
+          echo "========== EVENTS =========="
+          kubectl get events -n n8n --sort-by=.metadata.creationTimestamp
+
+          echo ""
+          echo "========== LOGS =========="
+          for pod in $(kubectl get pods -n n8n -o jsonpath='{.items[*].metadata.name}')
+          do
+            echo "----- Logs for $pod -----"
+            kubectl logs "$pod" -n n8n --all-containers=true || true
+          done
